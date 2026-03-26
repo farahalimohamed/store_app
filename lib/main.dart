@@ -1,35 +1,41 @@
-import 'package:ecommerce_app/core/routing/app_route.dart';
-import 'package:ecommerce_app/core/routing/routes.dart';
-import 'package:ecommerce_app/features/home/views/home_screen.dart';
-import 'package:ecommerce_app/features/login/views/login_screen.dart';
+import 'package:ecommerce_app/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:ecommerce_app/features/auth/presentation/views/splash_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dio/dio.dart';
+import 'core/helpers/dio_helper.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/data/repo/auth_repo.dart';
+import 'features/home/data/repo/home_repo.dart';
+import 'features/home/presentation/cubit/home_cubit.dart';
 
-void main() async{
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await SharedPreferences.getInstance();
-  final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
 
-  runApp(MyApp(isLoggedIn: isLoggedIn, prefs: prefs, appRouter: AppRouter(prefs: prefs), ));
+  await DioHelper.init();
+  final dio = Dio(BaseOptions(baseUrl: 'https://dummyjson.com'));
+
+  runApp(MyApp(dio: dio));
 }
 
 class MyApp extends StatelessWidget {
-  final bool isLoggedIn;
-  final SharedPreferences prefs;
-  final AppRouter? appRouter;
-  const MyApp({super.key, required this.isLoggedIn, required this.prefs, this.appRouter,});
+  final Dio dio;
 
-  // This widget is the root of your application.
+  const MyApp({super.key, required this.dio});
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => AuthCubit(AuthRepo(dio))),
+        BlocProvider(create: (_) => HomeCubit(HomeRepo())),
+      ],
+      child: MaterialApp(
+        title: 'ShopHub',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const SplashScreen(),
       ),
-      initialRoute: isLoggedIn ? Routes.homeScreen : Routes.loginScreen,
-      onGenerateRoute: appRouter?.generateRoute,
     );
   }
 }
